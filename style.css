@@ -705,6 +705,16 @@ button { font-family: inherit; }
 .diff-name { color: #f0e2c2; font-family: var(--font-call); font-size: 16px; }
 .diff-desc { color: #a8967a; font-size: 12px; }
 
+/* ================= 羁绊 / 自动战斗 ================= */
+.bond-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.bond-chip {
+  background: rgba(255, 250, 236, .6); border: 1px solid #c0a06a; border-left: 3px solid #9a3322;
+  border-radius: 4px; padding: 6px 10px; font-size: 12.5px; color: #4f3d28; max-width: 100%;
+}
+.bond-chip b { color: #8a2a1a; margin-right: 6px; }
+.btn.auto-btn { border-color: #6b5a41; }
+.btn.auto-btn.on { border-color: #e8c86a; color: #ffe9b0; background: rgba(201, 162, 39, .25); }
+
 /* ================= 响应式 ================= */
 @media (max-width: 1100px) {
   .hdr-vitals { max-width: 320px; }
