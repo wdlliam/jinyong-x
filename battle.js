@@ -240,6 +240,12 @@ Battle.nextTurn = function () {
 
   if (this.allies.indexOf(unit) >= 0) {
     this.actor = unit;
+    if (this.auto) {
+      this.phase = 'busy';
+      render();
+      setTimeout(function () { Battle.autoAct(unit); }, 420);
+      return;
+    }
     this.phase = 'menu';
     render();
   } else {
@@ -269,6 +275,7 @@ function calcHit(actor, target, skill, lv, skillId, mul) {
     base *= profBonus(actor, skillId || '');
   }
   if (mul) base *= mul;
+  base *= 1 + (sa.atkPct || 0) / 100;
 
   base *= 1 + getEff(actor, 'atkUp');
   base *= 0.9 + Math.random() * 0.2;
@@ -292,11 +299,13 @@ Battle.applyDamage = function (actor, target, res, label) {
   if (res.missed) {
     this.log(target.name + ' 身形一闪，躲开了' + label + '！', 'miss');
     floatText(target.uid, '闪避', 'miss');
+    if (typeof sfx === 'function') sfx('miss');
     return;
   }
   target.hp = Math.max(0, target.hp - res.dmg);
   this.log(actor.name + ' 的' + label + '击中 ' + target.name + '，造成 ' + res.dmg + ' 点伤害' + (res.crit ? '（暴击！）' : '') + '。', res.crit ? 'crit' : 'dmg');
   floatText(target.uid, (res.crit ? '暴击 ' : '') + '-' + res.dmg, res.crit ? 'crit' : 'dmg');
+  if (typeof sfx === 'function') sfx(res.crit ? 'crit' : 'hit');
   gainQi(actor, 25);
   gainQi(target, 20);
   const sa = stats(actor);
@@ -331,6 +340,7 @@ Battle.useSkill = function (actor, target, skillId) {
 
   this.log(actor.name + ' 施展「' + sk.name + '」！', 'skill');
   if (this.allies.indexOf(actor) >= 0) skillBanner(sk.name);
+  if (typeof sfx === 'function') sfx('skill');
   gainQi(actor, 18);
 
   /* 奥义：特定武学组合几率触发 */
@@ -410,6 +420,12 @@ Battle.useSkill = function (actor, target, skillId) {
   if (target && target.hp > 0 && sa.burnChance && Math.random() < sa.burnChance) {
     addEff(target, 'poison', 8, 2);
     this.log(target.name + ' 被圣火灼伤！', 'dmg');
+  }
+
+  /* 羁绊：西域双煞附带中毒 */
+  if (target && target.hp > 0 && sa.poisonPct && Math.random() * 100 < sa.poisonPct) {
+    addEff(target, 'poison', 8, 2);
+    this.log(target.name + ' 中毒了！', 'dmg');
   }
 
   if (target && target.hp > 0) {
@@ -603,6 +619,64 @@ Battle.finishAction = function () {
 };
 
 /* ================= 敌方 AI ================= */
+/* ================= 自动战斗 ================= */
+Battle.auto = false;
+
+Battle.toggleAuto = function () {
+  this.auto = !this.auto;
+  render();
+  if (this.auto && this.phase === 'menu' && this.actor) {
+    const a = this.actor;
+    this.phase = 'busy';
+    render();
+    setTimeout(function () { Battle.autoAct(a); }, 300);
+  }
+};
+
+Battle.autoAct = function (unit) {
+  if (!this.active || this.over) return;
+  const foes = this.enemies.filter(function (e) { return e.hp > 0; });
+  if (!foes.length) { this.idx++; this.nextTurn(); return; }
+  const target = foes.slice().sort(function (a, b) { return a.hp - b.hp; })[0];
+
+  const ults = this.ults(unit);
+  if (ults.length) {
+    const u = ults[0];
+    this.log(unit.name + ' 怒喝一声，绝招「' + u.u.name + '」！', 'crit');
+    if (typeof sfx === 'function') sfx('ult');
+    skillBanner(u.u.name);
+    if (u.u.aoe) {
+      unit.rage -= u.u.rage;
+      const sk = SKILLS[u.id];
+      const entry = unit.skills.find(function (s) { return s.id === u.id; });
+      const self = this;
+      foes.forEach(function (e) {
+        const r = calcHit(unit, e, sk, entry ? entry.lv : 1, u.id, u.u.mul);
+        self.applyDamage(unit, e, r, u.u.name);
+      });
+    } else {
+      this.executeUlt(unit, target, u.id);
+    }
+  } else {
+    const usable = (unit.skills || []).filter(function (s) {
+      const k = SKILLS[s.id];
+      if (!k) return false;
+      if (k.type !== '外功' && k.special !== 'aoe' && k.special !== 'debuff') return false;
+      if (unit.mp < (k.mp || 0)) return false;
+      if (unit.cd && unit.cd[s.id] > 0) return false;
+      return true;
+    });
+    if (usable.length && Math.random() < 0.75) {
+      const pick = usable[Math.floor(Math.random() * usable.length)];
+      this.useSkill(unit, target, pick.id);
+    } else {
+      this.execute(unit, 'attack', target);
+    }
+  }
+  render();
+  setTimeout(function () { Battle.idx++; Battle.nextTurn(); }, 620);
+};
+
 Battle.enemyAct = function (u) {
   if (!this.active || this.over) return;
   const alive = this.allies.filter(function (a) { return a.hp > 0; });
@@ -669,6 +743,7 @@ Battle.end = function (win, fled) {
   }
 
   if (win) {
+    if (typeof sfx === 'function') sfx('win');
     const totalExp = this.enemies.reduce(function (s, e) { return s + (e.exp || 0); }, 0);
     const totalSilver = this.enemies.reduce(function (s, e) { return s + (e.silver || 0); }, 0);
     S.silver += totalSilver;
@@ -688,6 +763,7 @@ Battle.end = function (win, fled) {
     addLog('战斗胜利，获得经验 ' + totalExp + '、银两 ' + totalSilver + '。');
     if (this.opts.onWin) this.opts.onWin();
   } else {
+    if (typeof sfx === 'function') sfx('lose');
     const lost = Math.min(S.silver, Math.round(S.silver * 0.2));
     S.silver -= lost;
     S.party.forEach(function (c) {
@@ -875,6 +951,7 @@ function renderBattle() {
       '<div class="round-chip">第 ' + Battle.round + ' 回合</div>' +
       '<div class="order-bar">' + orderHtml + '</div>' +
       '<div class="turn-chip">' + (Battle.actor && Battle.phase !== 'result' ? esc(Battle.actor.name) + ' 行动' : '') + '</div>' +
+      '<button class="btn xs auto-btn' + (Battle.auto ? ' on' : '') + '" onclick="Battle.toggleAuto()">自动：' + (Battle.auto ? '开' : '关') + '</button>' +
     '</div>' +
     '<div class="battle-stage">' +
       '<div class="side enemies">' + enemyBack + enemyFront + '</div>' +
