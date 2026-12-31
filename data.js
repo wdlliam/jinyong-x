@@ -565,6 +565,14 @@ const BOOKS = [
   { id: 'xiaoao', name: '笑傲江湖', loc: 'heimuya', boss: 'dongfang', req: 11, desc: '笑傲江湖，谁与争锋。' },
 ];
 
+/* 事件说话人（用于对话头像与名字） */
+const EVENT_SPEAKERS = {
+  bandit: '山贼', rogue: '江湖游侠', old_beggar: '老乞丐', wounded: '受伤的侠客',
+  storyteller: '说书先生', thug: '采花贼', cave: '幽深山洞', peddler: '行脚商人',
+  advice: '白发老者', taohua_treasure: '石室木箱', wudu: '五毒教弟子', riyue: '日月神教教众',
+  xiaoyao_guest: '逍遥派门人', wine: '虬髯大汉',
+};
+
 /* ================= 队友羁绊 ================= */
 const BONDS = [
   { id: 'xiakui', name: '侠侣同心', members: ['guojing', 'huangrong'], desc: '郭靖与黄蓉同队：全队气血 +10%、防御 +10%。', effect: { hpPct: 10, defPct: 10 } },
