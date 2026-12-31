@@ -565,6 +565,16 @@ const BOOKS = [
   { id: 'xiaoao', name: '笑傲江湖', loc: 'heimuya', boss: 'dongfang', req: 11, desc: '笑傲江湖，谁与争锋。' },
 ];
 
+/* ================= 队友羁绊 ================= */
+const BONDS = [
+  { id: 'xiakui', name: '侠侣同心', members: ['guojing', 'huangrong'], desc: '郭靖与黄蓉同队：全队气血 +10%、防御 +10%。', effect: { hpPct: 10, defPct: 10 } },
+  { id: 'shendiao', name: '神雕侠侣', members: ['yangguo', 'xiaolongnv'], desc: '杨过与小龙女同队：全队暴击 +8%、速度 +6。', effect: { crit: 8, spd: 6 } },
+  { id: 'tianlong', name: '天龙双绝', members: ['duanyu', 'wangyuyan'], desc: '段誉与王语嫣同队：全队内力 +15%、集气 +10%。', effect: { mpPct: 15, qiPct: 10 } },
+  { id: 'shaolin', name: '少林逍遥', members: ['xuzhu', 'qiaofeng'], desc: '虚竹与乔峰同队：全队外功加成 +12%。', effect: { atkPct: 12 } },
+  { id: 'mingjiao', name: '明教双星', members: ['zhangwuji', 'zhaomin'], desc: '张无忌与赵敏同队：全队暴击 +6%、闪避 +6。', effect: { crit: 6, dodge: 6 } },
+  { id: 'xingxiu', name: '西域双煞', members: ['hufei', 'azi'], desc: '胡斐与阿紫同队：全队攻击附带中毒几率。', effect: { poisonPct: 15 } },
+];
+
 /* ================= 奇遇事件 ================= */
 const EVENTS = [
   {
