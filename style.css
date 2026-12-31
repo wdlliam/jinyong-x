@@ -760,3 +760,20 @@ button { font-family: inherit; }
   .nav-btn { min-width: 0; padding: 5px 8px; }
   .nav-label { display: none; }
 }
+
+/* ================= 对话框 ================= */
+.dialog-box {
+  background: linear-gradient(180deg, rgba(255, 250, 236, .78), rgba(248, 238, 214, .6));
+  border: 1px solid #b89a62; border-left: 4px solid #9a3322;
+  border-radius: 5px; padding: 14px 18px;
+  box-shadow: 0 2px 10px rgba(80, 60, 20, .18);
+}
+.dialog-head {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+  padding-bottom: 8px; border-bottom: 1px dashed #c9b48c;
+}
+.dialog-head b { font-family: var(--font-call); color: #5c2a18; font-size: 18px; letter-spacing: 2px; }
+.dialog-text {
+  font-size: 16px; line-height: 2; color: #2f2418; margin-bottom: 14px;
+  white-space: pre-wrap; font-family: var(--font-song);
+}
