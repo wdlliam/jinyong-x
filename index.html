@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>金庸群侠传 X · 江湖再起</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- 标题界面 -->
+  <section id="screen-title" class="screen">
+    <div class="title-bg"></div>
+    <div class="title-veil"></div>
+    <div class="title-wrap">
+      <div class="title-orn">武 侠 江 湖 · 十 四 天 书</div>
+      <h1 class="title-main">金庸群侠传<span>X</span></h1>
+      <p class="title-sub">飞雪连天射白鹿　笑书神侠倚碧鸳</p>
+      <div class="title-btns">
+        <button class="btn primary big" onclick="uiNewGame()">开始新游戏</button>
+        <button class="btn big" id="btn-continue" onclick="uiContinue()">继续江湖</button>
+      </div>
+      <p class="title-note">网页同人复刻 · 致敬汉家松鼠《金庸群侠传X》</p>
+    </div>
+  </section>
+
+  <!-- 创建角色 -->
+  <section id="screen-create" class="screen hidden"></section>
+
+  <!-- 主界面 -->
+  <section id="screen-main" class="screen hidden">
+    <header id="header" class="hdr"></header>
+    <div class="shell">
+      <nav id="nav" class="nav"></nav>
+      <main id="content" class="content"></main>
+      <aside id="sidebar" class="sidebar"></aside>
+    </div>
+  </section>
+
+  <!-- 战斗浮层 -->
+  <div id="battle" class="overlay hidden"></div>
+
+  <!-- 通用弹窗 -->
+  <div id="modal" class="overlay hidden"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="game.js"></script>
+<script src="battle.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
