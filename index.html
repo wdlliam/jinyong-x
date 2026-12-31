@@ -1,54 +1,55 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>金庸群侠传 X · 江湖再起</title>
+<!DOCTYPE html> <!-- 文档类型：HTML5 -->
+<html lang="zh-CN"> <!-- 页面根元素，语言为简体中文 -->
+<head> <!-- 头部区域：编码、视口、标题与样式 -->
+<meta charset="UTF-8"> <!-- 字符编码：UTF-8，避免中文乱码 -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- 移动端视口：宽度随设备、初始缩放 1.0 -->
+<title>金庸群侠传 X · 江湖再起</title> <!-- 浏览器标签页标题 -->
 <link rel="stylesheet" href="style.css">
-</head>
-<body>
-<div id="app">
+<link rel="stylesheet" href="scenes.css"> <!-- 引入游戏样式表（相对路径，Pages 子目录可用） -->
+</head> <!-- 头部结束 -->
+<body> <!-- 页面主体 -->
+<div id="app"> <!-- 应用最外层容器，所有界面都挂载在这里 -->
 
   <!-- 标题界面 -->
-  <section id="screen-title" class="screen">
-    <div class="title-bg"></div>
-    <div class="title-veil"></div>
-    <div class="title-wrap">
-      <div class="title-orn">武 侠 江 湖 · 十 四 天 书</div>
-      <h1 class="title-main">金庸群侠传<span>X</span></h1>
-      <p class="title-sub">飞雪连天射白鹿　笑书神侠倚碧鸳</p>
-      <div class="title-btns">
-        <button class="btn primary big" onclick="uiNewGame()">开始新游戏</button>
-        <button class="btn big" id="btn-continue" onclick="uiContinue()">继续江湖</button>
-      </div>
-      <p class="title-note">网页同人复刻 · 致敬汉家松鼠《金庸群侠传X》</p>
-    </div>
-  </section>
+  <section id="screen-title" class="screen"> <!-- 标题页界面容器 -->
+    <div class="title-bg"></div> <!-- 标题页背景图层 -->
+    <div class="title-veil"></div> <!-- 标题页半透明遮罩层，保证文字可读 -->
+    <div class="title-wrap"> <!-- 标题内容包裹层 -->
+      <div class="title-orn">武 侠 江 湖 · 十 四 天 书</div> <!-- 顶部装饰小标题 -->
+      <h1 class="title-main">金庸群侠传<span>X</span></h1> <!-- 游戏主标题，X 单独用 span 强调 -->
+      <p class="title-sub">飞雪连天射白鹿　笑书神侠倚碧鸳</p> <!-- 金庸十四部作品联句副标题 -->
+      <div class="title-btns"> <!-- 标题页按钮组 -->
+        <button class="btn primary big" onclick="uiNewGame()">开始新游戏</button> <!-- 开始新游戏：调用 uiNewGame -->
+        <button class="btn big" id="btn-continue" onclick="uiContinue()">继续江湖</button> <!-- 继续存档：调用 uiContinue，无存档时由脚本隐藏/禁用 -->
+      </div> <!-- 按钮组结束 -->
+      <p class="title-note">网页同人复刻 · 致敬汉家松鼠《金庸群侠传X》</p> <!-- 底部说明文字 -->
+    </div> <!-- 标题内容包裹层结束 -->
+  </section> <!-- 标题界面结束 -->
 
   <!-- 创建角色 -->
-  <section id="screen-create" class="screen hidden"></section>
+  <section id="screen-create" class="screen hidden"></section> <!-- 创建角色界面：内容由 ui.js 动态渲染 -->
 
   <!-- 主界面 -->
-  <section id="screen-main" class="screen hidden">
-    <header id="header" class="hdr"></header>
-    <div class="shell">
-      <nav id="nav" class="nav"></nav>
-      <main id="content" class="content"></main>
-      <aside id="sidebar" class="sidebar"></aside>
-    </div>
-  </section>
+  <section id="screen-main" class="screen hidden"> <!-- 主界面容器（默认隐藏） -->
+    <header id="header" class="hdr"></header> <!-- 顶部状态栏：角色信息/按钮由脚本渲染 -->
+    <div class="shell"> <!-- 主界面主体外壳：内容区 + 侧栏 -->
+      <main id="content" class="content"></main> <!-- 中间主内容区（地图/门派/背包等动态内容） -->
+      <aside id="sidebar" class="sidebar"></aside> <!-- 右侧信息栏（属性/任务/日志等动态内容） -->
+    </div> <!-- 外壳结束 -->
+    <nav id="nav" class="nav"></nav> <!-- 底部导航栏：各功能入口按钮由脚本渲染 -->
+  </section> <!-- 主界面结束 -->
 
   <!-- 战斗浮层 -->
-  <div id="battle" class="overlay hidden"></div>
+  <div id="battle" class="overlay hidden"></div> <!-- 战斗界面浮层：覆盖在主界面之上，由 battle.js 渲染 -->
 
   <!-- 通用弹窗 -->
-  <div id="modal" class="overlay hidden"></div>
-</div>
+  <div id="modal" class="overlay hidden"></div> <!-- 通用弹窗浮层：确认/提示/对话等由脚本渲染 -->
+</div> <!-- 应用容器结束 -->
 
-<script src="audio.js"></script>
-<script src="data.js"></script>
-<script src="game.js"></script>
-<script src="battle.js"></script>
-<script src="ui.js"></script>
-</body>
-</html>
+<script src="audio.js"></script> <!-- 音效模块：Web Audio 实时合成 -->
+<script src="data.js"></script> <!-- 静态数据：门派、武学、物品、剧情等 -->
+<script src="game.js"></script> <!-- 核心逻辑：角色状态、存档、探索、战斗触发 -->
+<script src="battle.js"></script> <!-- 战斗系统：回合、技能、伤害结算 -->
+<script src="ui.js"></script> <!-- 界面逻辑：页面渲染、事件绑定、初始化 -->
+</body> <!-- 主体结束 -->
+</html> <!-- HTML 文档结束 -->
