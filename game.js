@@ -48,6 +48,15 @@ function skillAddExp(c, id, n) {
   return '';
 }
 
+/* ================= 队友羁绊 ================= */
+function activeBonds() {
+  if (typeof S === 'undefined' || !S || !S.party) return [];
+  const ids = S.party.map(function (c) { return c.id; });
+  return BONDS.filter(function (b) {
+    return b.members.every(function (m) { return ids.indexOf(m) >= 0; });
+  });
+}
+
 /* ================= 属性面板 ================= */
 function stats(c) {
   const a = c.attr;
@@ -88,7 +97,21 @@ function stats(c) {
   if (ttype === 'dodge') dodge += 0.5 * L;
   if (ttype === 'spd') spd *= 1.15;
 
-  const qiRate = 1 + (ttype === 'qi' ? 0.2 : 0) + a.ding * 0.01;
+  /* 队友羁绊加成 */
+  const bonds = activeBonds();
+  const be = { hpPct: 0, mpPct: 0, defPct: 0, atkPct: 0, crit: 0, spd: 0, dodge: 0, qiPct: 0, poisonPct: 0 };
+  bonds.forEach(function (b) {
+    const e = b.effect || {};
+    Object.keys(be).forEach(function (k) { if (e[k]) be[k] += e[k]; });
+  });
+  hpMax *= 1 + be.hpPct / 100;
+  mpMax *= 1 + be.mpPct / 100;
+  def *= 1 + be.defPct / 100;
+  crit += be.crit;
+  spd += be.spd;
+  dodge += be.dodge;
+
+  const qiRate = 1 + (ttype === 'qi' ? 0.2 : 0) + a.ding * 0.01 + be.qiPct / 100;
   const cureRate = (ttype === 'cure' ? 0.12 : 0) + a.ding * 0.004;
   const mpRegenPct = ttype === 'mpRegen' ? 0.04 : 0;
   const burnChance = ttype === 'burn' ? 0.2 : 0;
@@ -120,6 +143,8 @@ function stats(c) {
     cureRate: Math.round(cureRate * 100) / 100,
     mpRegenPct: mpRegenPct,
     burnChance: burnChance,
+    atkPct: be.atkPct,
+    poisonPct: be.poisonPct,
     talent: t,
   };
 }
@@ -267,6 +292,7 @@ function gainExp(c, amount) {
     c.hp = st.hpMax;
     c.mp = st.mpMax;
     addLog(c.name + ' 升至 ' + c.level + ' 级，获得 ' + (ups * 3) + ' 点属性点！');
+    if (typeof sfx === 'function') sfx('lvl');
   }
   return ups;
 }
