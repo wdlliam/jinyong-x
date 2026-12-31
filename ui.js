@@ -23,6 +23,22 @@ function unitColor(u) {
   return sectColor(u.sect);
 }
 
+function locScene(loc) {
+  const t = loc.terrain;
+  if (t === '城') return 'town';
+  if (t === '寺' || t === '山' || t === '顶') return 'temple';
+  if (t === '漠') return 'desert';
+  return 'road';
+}
+
+function jyxDate() {
+  const d = S.day - 1;
+  const y = Math.floor(d / 360) + 1;
+  const m = Math.floor((d % 360) / 30) + 1;
+  const day = (d % 30) + 1;
+  return '第 ' + y + ' 年 ' + m + ' 月 ' + day + ' 日';
+}
+
 function sealHtml(name, color, cls) {
   const ch = String(name || '？').trim().charAt(0) || '？';
   return '<span class="seal ' + (cls || '') + '" style="--sc:' + (color || '#7a6a52') + '">' + esc(ch) + '</span>';
@@ -104,7 +120,7 @@ function renderHeader() {
       '<div class="vital"><label>内力</label><div class="bar mp"><i style="width:' + pct(p.mp, st.mpMax) + '%"></i></div><em>' + p.mp + '/' + st.mpMax + '</em></div>' +
     '</div>' +
     '<div class="hdr-info">' +
-      '<span class="hdr-chip">第 ' + S.day + ' 天</span>' +
+      '<span class="hdr-chip">' + jyxDate() + '</span>' +
       '<span class="hdr-chip">' + esc(LOCATIONS[S.location].name) + '</span>' +
       '<span class="hdr-chip gold">银两 ' + S.silver + '</span>' +
       '<span class="hdr-chip">声望 ' + S.reputation + '</span>' +
@@ -159,7 +175,10 @@ function tabJianghu() {
     const opts = S.event.options.map(function (o, i) {
       return '<button class="btn choice" onclick="uiOption(' + i + ')">' + esc(o.label) + '</button>';
     }).join('');
-    return '<div class="scroll"><div class="event-panel">' +
+    return '<div class="scroll">' +
+      '<div class="scene-banner scene-' + locScene(loc) + '">' +
+      '<div class="scene-title">' + esc(loc.name) + '</div></div>' +
+      '<div class="event-panel">' +
       '<div class="event-head">奇遇 · ' + esc(loc.name) + '</div>' +
       '<div class="event-text">' + esc(S.event.text) + '</div>' +
       '<div class="choices">' + opts + '</div>' +
@@ -167,13 +186,14 @@ function tabJianghu() {
   }
 
   let html = '<div class="scroll">';
-  html += '<div class="loc-head">' +
-    '<div class="loc-title">' + esc(loc.name) + '</div>' +
-    '<div class="loc-tags">' +
+  html += '<div class="scene-banner scene-' + locScene(loc) + '">' +
+    '<div class="scene-tags">' +
     (sec ? '<span class="tag" style="border-color:' + sec.color + ';color:' + sec.color + '">' + sec.name + '</span>' : '') +
     (loc.inn ? '<span class="tag">客栈</span>' : '') +
     ((loc.shop && loc.shop.length) ? '<span class="tag">集市</span>' : '') +
-    '</div></div>' +
+    '</div>' +
+    '<div class="scene-title">' + esc(loc.name) + '</div>' +
+    '</div>' +
     '<p class="loc-desc">' + esc(loc.desc) + '</p>';
 
   html += '<div class="actions">' +
