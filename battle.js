@@ -954,9 +954,9 @@ function renderBattle() {
       '<button class="btn xs auto-btn' + (Battle.auto ? ' on' : '') + '" onclick="Battle.toggleAuto()">自动：' + (Battle.auto ? '开' : '关') + '</button>' +
     '</div>' +
     '<div class="battle-stage">' +
-      '<div class="side enemies">' + enemyBack + enemyFront + '</div>' +
+      '<div class="side allies">' + allyBack + allyFront + '</div>' +
       '<div class="stage-mark">战</div>' +
-      '<div class="side allies">' + allyFront + allyBack + '</div>' +
+      '<div class="side enemies">' + enemyFront + enemyBack + '</div>' +
     '</div>' +
     '<div class="battle-bottom">' +
       '<div class="battle-log">' + logs + '</div>' +
