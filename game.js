@@ -595,7 +595,7 @@ function explore() {
     return;
   }
   if (ev.once) S.flags['ev_' + ev.id] = true;
-  S.event = { text: ev.text, options: ev.options };
+  S.event = { id: ev.id, text: ev.text, options: ev.options };
   save();
   render();
 }
