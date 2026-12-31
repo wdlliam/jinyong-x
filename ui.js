@@ -111,6 +111,7 @@ function renderHeader() {
       '<span class="hdr-chip">天书 ' + S.books.length + '/' + BOOKS.length + '</span>' +
       '<span class="hdr-chip">' + (DIFFICULTY[S.difficulty] ? DIFFICULTY[S.difficulty].name : '进阶') + ' · ' + S.ng + ' 周目</span>' +
       '<button class="btn xs" onclick="uiSave()">存档</button>' +
+      '<button class="btn xs" onclick="toggleMute()">音效：' + (typeof isMuted === 'function' && isMuted() ? '关' : '开') + '</button>' +
     '</div>';
 }
 
@@ -353,6 +354,15 @@ function tabParty() {
   });
   html += '</div>';
 
+  const bonds = activeBonds();
+  if (bonds.length) {
+    html += '<div class="sub-title">队伍羁绊</div><div class="bond-list">';
+    bonds.forEach(function (b) {
+      html += '<div class="bond-chip"><b>' + esc(b.name) + '</b><span>' + esc(b.desc) + '</span></div>';
+    });
+    html += '</div>';
+  }
+
   const c = S.party[S.sel] || S.party[0];
   const st = stats(c);
   html += '<div class="sub-title">' + esc(c.name) + ' · ' + (c.sect ? (SECTS[c.sect] ? SECTS[c.sect].name : c.title || '') : '散人') + ' · Lv.' + c.level + '</div>';
@@ -504,6 +514,7 @@ function tabBag() {
       } else if (it.type === 'page') {
         act = '<button class="btn sm" onclick="uiReadPage(\'' + id + '\')">参悟</button>';
       }
+      act += '<button class="btn sm ghost" onclick="uiSell(\'' + id + '\')">出售<small>' + Math.floor((it.price || 10) / 2) + '两</small></button>';
       html += '<div class="item-row">' +
         '<div class="item-info"><b class="q-' + it.quality + '">' + esc(it.name) + '</b>' +
         '<span class="item-count">×' + S.inventory[id] + '</span>' +
@@ -746,6 +757,19 @@ function uiUseItem(itemId) {
   save();
   render();
   uiToast(msg);
+}
+
+function uiSell(itemId) {
+  const it = ITEMS[itemId];
+  if (!it || itemCount(itemId) <= 0) return;
+  const price = Math.floor((it.price || 10) / 2);
+  takeItem(itemId, 1);
+  S.silver += price;
+  addLog('你出售了「' + it.name + '」，得 ' + price + ' 两。');
+  if (typeof sfx === 'function') sfx('coin');
+  save();
+  render();
+  uiToast('出售「' + it.name + '」，+' + price + ' 两');
 }
 
 function uiReadBook(itemId) {
