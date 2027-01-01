@@ -773,6 +773,7 @@ button { font-family: inherit; }
   padding-bottom: 8px; border-bottom: 1px dashed #c9b48c;
 }
 .dialog-head b { font-family: var(--font-call); color: #5c2a18; font-size: 18px; letter-spacing: 2px; }
+.dialog-pages { margin-left: auto; color: #8a7450; font-size: 12px; font-family: var(--font-sans); }
 .dialog-text {
   font-size: 16px; line-height: 2; color: #2f2418; margin-bottom: 14px;
   white-space: pre-wrap; font-family: var(--font-song);
