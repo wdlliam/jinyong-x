@@ -25,10 +25,20 @@ function unitColor(u) { // 获取战斗单位名字印章颜色
 
 function locScene(loc) { // 根据地点地形返回场景样式类名
   const t = loc.terrain; // 地形中文（城/寺/山/顶/漠/岛/墓/崖）
+  if (loc.sect) return 'sect'; // 门派地点显示门派大殿
+  if (loc.id === 'yangzhou') return 'inn'; // 扬州显示客栈内景
   if (t === '城') return 'town'; // 城镇
   if (t === '寺' || t === '山' || t === '顶') return 'temple'; // 寺庙/山/顶
   if (t === '漠') return 'desert'; // 沙漠
   return 'road'; // 其他默认官道/野外
+}
+
+function speakerPortrait(sp) { // 根据说话人返回立绘样式后缀
+  if (sp === '你') return 'hero'; // 主角立绘
+  if (sp === '白发老者' || sp === '说书先生') return 'master'; // 长者立绘
+  const names = Object.keys(ENEMIES).map(function (k) { return ENEMIES[k].name; }); // 所有敌人名字
+  if (names.indexOf(sp) >= 0) return 'villain'; // 敌人/守关者立绘
+  return 'wanderer'; // 江湖人士默认立绘
 }
 
 function jyxDate() { // 把游戏天数格式化为“第 X 年 Y 月 Z 日”
@@ -126,7 +136,7 @@ function renderHeader() { // 渲染顶部角色信息与状态栏
       '<span class="hdr-chip">声望 ' + S.reputation + '</span>' + // 声望
       '<span class="hdr-chip">天书 ' + S.books.length + '/' + BOOKS.length + '</span>' + // 天书进度
       '<span class="hdr-chip">' + (DIFFICULTY[S.difficulty] ? DIFFICULTY[S.difficulty].name : '进阶') + ' · ' + S.ng + ' 周目</span>' + // 难度与周目
-      '<button class="btn xs" onclick="uiSave()">存档</button>' + // 手动存档按钮
+      '<button class="btn xs" onclick="uiOpenSaves()">存档</button>' + // 手动存档按钮（打开存档槽位）
       '<button class="btn xs" onclick="toggleMute()">音效：' + (typeof isMuted === 'function' && isMuted() ? '关' : '开') + '</button>' + // 静音开关按钮
     '</div>'; // 顶栏结束
 }
@@ -192,10 +202,12 @@ function tabJianghu() { // 渲染江湖页（当前地点/事件/行动/门派/�
       '<div class="scene-banner scene-' + locScene(loc) + '">' + // 场景横幅
       '<div class="scene-title">' + esc(loc.name) + '</div></div>' + // 地点名
       '<div class="dialog-box">' + // 对话框
+      '<div class="dialog-portrait pt-' + speakerPortrait(sp) + '"></div>' + // 说话人立绘
+      '<div class="dialog-main">' + // 对话框右侧主体
       '<div class="dialog-head">' + sealHtml(sp, '#9a3322', 'sm') + '<b>' + esc(sp) + '</b>' + pageInfo + '</div>' + // 说话人头像与名字
       '<div class="dialog-text">' + esc(bodyText) + '</div>' + // 对话正文
       bodyHtml +
-      '</div></div>'; // 结束
+      '</div></div></div>'; // 结束
   }
 
   let html = '<div class="scroll">'; // 页面滚动容器
@@ -215,6 +227,28 @@ function tabJianghu() { // 渲染江湖页（当前地点/事件/行动/门派/�
     '<button class="btn" onclick="uiMeditate()">打坐调息<small>1天</small></button>' + // 打坐
     ((loc.shop && loc.shop.length) ? '<button class="btn" onclick="uiOpenShop()">逛商店</button>' : '') + // 逛商店（有商店才显示）
     '</div>'; // 行动按钮组结束
+
+  if (!S.flags.guide_done) { // 新手引导卡片（可关闭）
+    const steps = [
+      ['探索四周 1 次，积累经验与银两', S.battleStats.fights > 0 || S.day > 2],
+      ['前往门派山门「拜师入门」，学武学、做门派任务', !!S.sect],
+      ['在「武学」页运转内功/轻功，闭关提升层数', S.party[0].skills.some(function (s) { return s.lv >= 2; })],
+      ['挑战各地天书守关者，集齐十四天书', S.books.length > 0],
+    ];
+    html += '<div class="guide-card">' +
+      '<div class="guide-head"><b>新手引导</b><button class="btn xs ghost" onclick="uiDismissGuide()">知道了</button></div>' +
+      '<ul>' + steps.map(function (st) {
+        return '<li class="' + (st[1] ? 'done' : '') + '">' + (st[1] ? '✓ ' : '○ ') + esc(st[0]) + '</li>';
+      }).join('') + '</ul>' +
+      '</div>';
+  }
+
+  if (loc.id === 'huashan' && !S.flags.hlq_done) { // 华山论剑连战入口
+    const prog = (S.hlq || 0);
+    const foes = HLQ_FOES.map(function (id) { return ENEMIES[id].name; }).join(' → ');
+    html += '<div class="card"><div class="card-row"><span>华山论剑（三场连战）：<b>' + esc(foes) + '</b> <small>进度 ' + prog + '/3</small></span>' +
+      '<button class="btn danger sm" onclick="uiHlq()">' + (prog > 0 && prog < 3 ? '继续挑战（第 ' + (prog + 1) + ' 场）' : '登台论剑') + '</button></div></div>';
+  }
 
   if (sec) html += sectBlock(sec); // 有门派则渲染门派区块
 
@@ -877,6 +911,88 @@ function uiForget(i, skillId) { // 遗忘第 i 名角色的某门武学
 function uiSave() { // 手动存档
   save(); // 存档
   uiToast('已存档'); // 提示
+}
+
+function uiDismissGuide() { // 关闭新手引导
+  S.flags.guide_done = true;
+  save();
+  render();
+}
+
+function uiHlq() { // 华山论剑连战入口
+  if (S.event || Battle.active) return;
+  startHlq();
+}
+
+/* ================= 存档槽位 ================= */
+const SLOT_KEY = 'jyx_slot_';
+
+function slotMeta(i) { // 读取某槽位摘要
+  try {
+    const raw = localStorage.getItem(SLOT_KEY + i);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    return obj.meta || null;
+  } catch (e) { return null; }
+}
+
+function uiOpenSaves() { // 打开存档槽位面板
+  let rows = '';
+  for (let i = 1; i <= 3; i++) {
+    const m = slotMeta(i);
+    const info = m
+      ? (m.name + ' · ' + (m.sect || '散人') + ' · Lv.' + m.level + ' · 第 ' + m.day + ' 天 · 天书 ' + m.books + '/' + BOOKS.length)
+      : '（空）';
+    rows += '<div class="slot-row"><div class="slot-info"><b>存档 ' + i + '</b><small>' + esc(info) + '</small></div>' +
+      '<div class="slot-acts"><button class="btn sm" onclick="uiSaveSlot(' + i + ')">保存</button>' +
+      (m ? '<button class="btn sm" onclick="uiLoadSlot(' + i + ')">读取</button><button class="btn sm ghost" onclick="uiDelSlot(' + i + ')">删除</button>' : '') +
+      '</div></div>';
+  }
+  openModal('<div class="modal-card saves"><h2>存 档</h2>' +
+    '<div class="slot-row"><div class="slot-info"><b>自动存档</b><small>每次操作自动保存</small></div>' +
+    '<div class="slot-acts"><button class="btn sm" onclick="uiLoadAuto()">读取</button></div></div>' +
+    rows + '<button class="btn" onclick="closeModal()">关闭</button></div>');
+}
+
+function uiSaveSlot(i) { // 保存到指定槽位
+  try {
+    const data = JSON.parse(JSON.stringify(S));
+    data.event = null;
+    localStorage.setItem(SLOT_KEY + i, JSON.stringify({
+      meta: { name: S.name, sect: S.sect ? SECTS[S.sect].name : '散人', level: S.party[0].level, day: S.day, books: S.books.length },
+      data: data,
+    }));
+    save();
+    uiToast('已保存到存档 ' + i);
+    uiOpenSaves();
+  } catch (e) { uiToast('保存失败'); }
+}
+
+function uiLoadSlot(i) { // 读取指定槽位
+  try {
+    const raw = localStorage.getItem(SLOT_KEY + i);
+    if (!raw) return;
+    S = JSON.parse(raw).data;
+    S.event = null;
+    if (!S.books) S.books = [];
+    if (!S.masters) S.masters = [];
+    if (typeof S.contribution !== 'number') S.contribution = 0;
+    if (!S.battleStats) S.battleStats = { fights: 0, wins: 0 };
+    if (typeof S.sel !== 'number') S.sel = 0;
+    save();
+    closeModal();
+    render();
+    uiToast('已读取存档 ' + i);
+  } catch (e) { uiToast('读取失败'); }
+}
+
+function uiDelSlot(i) { // 删除指定槽位
+  try { localStorage.removeItem(SLOT_KEY + i); } catch (e) { /* ignore */ }
+  uiOpenSaves();
+}
+
+function uiLoadAuto() { // 读取自动存档
+  if (load()) { closeModal(); render(); uiToast('已读取自动存档'); } else uiToast('没有自动存档');
 }
 
 /* ================= 商店 ================= */
