@@ -172,17 +172,29 @@ function tabJianghu() { // 渲染江湖页（当前地点/事件/行动/门派/�
   const sec = loc.sect ? SECTS[loc.sect] : null; // 当前地点的门派（无则为 null）
 
   if (S.event) { // 有奇遇事件：只显示事件面板
-    const opts = S.event.options.map(function (o, i) { // 生成每个选项按钮
-      return '<button class="btn choice" onclick="uiOption(' + i + ')">' + esc(o.label) + '</button>'; // 选项按钮
-    }).join('');
-    const sp = S.event.speaker || (S.event.id && EVENT_SPEAKERS[S.event.id]) || '江湖传闻'; // 说话人
+    const ev = S.event;
+    const hasPages = !!(ev.pages && ev.pages.length); // 是否为多段剧情对话
+    const pi = ev.pi || 0; // 当前页码
+    const cur = hasPages ? ev.pages[Math.min(pi, ev.pages.length - 1)] : null; // 当前对话页
+    const sp = cur ? cur.speaker : (ev.speaker || (ev.id && EVENT_SPEAKERS[ev.id]) || '江湖传闻'); // 说话人
+    const bodyText = cur ? cur.text : ev.text; // 当前正文
+    let bodyHtml = ''; // 选项/继续按钮区
+    if (hasPages && pi < ev.pages.length - 1) {
+      bodyHtml = '<div class="choices"><button class="btn choice" onclick="uiDialogNext()">继续</button></div>';
+    } else {
+      const opts = ev.options.map(function (o, i) {
+        return '<button class="btn choice" onclick="uiOption(' + i + ')">' + esc(o.label) + '</button>';
+      }).join('');
+      bodyHtml = '<div class="choices">' + opts + '</div>';
+    }
+    const pageInfo = hasPages ? '<div class="dialog-pages">' + (pi + 1) + ' / ' + ev.pages.length + '</div>' : '';
     return '<div class="scroll">' + // 滚动容器
       '<div class="scene-banner scene-' + locScene(loc) + '">' + // 场景横幅
       '<div class="scene-title">' + esc(loc.name) + '</div></div>' + // 地点名
       '<div class="dialog-box">' + // 对话框
-      '<div class="dialog-head">' + sealHtml(sp, '#9a3322', 'sm') + '<b>' + esc(sp) + '</b></div>' + // 说话人头像与名字
-      '<div class="dialog-text">' + esc(S.event.text) + '</div>' + // 对话正文
-      '<div class="choices">' + opts + '</div>' + // 选项按钮组
+      '<div class="dialog-head">' + sealHtml(sp, '#9a3322', 'sm') + '<b>' + esc(sp) + '</b>' + pageInfo + '</div>' + // 说话人头像与名字
+      '<div class="dialog-text">' + esc(bodyText) + '</div>' + // 对话正文
+      bodyHtml +
       '</div></div>'; // 结束
   }
 
@@ -733,9 +745,35 @@ function uiChallenge(sectId, masterId) { // 挑战掌门
   challengeMaster(sectId, masterId); // 执行挑战
 }
 
+function uiDialogNext() { // 推进剧情对话下一页
+  if (!S.event || !S.event.pages) return;
+  S.event.pi = (S.event.pi || 0) + 1;
+  save();
+  render();
+}
+
 function uiChallengeBook(bookId) { // 挑战天书守护者
   if (S.event || Battle.active) return; // 有事件或战斗中禁止
-  challengeBook(bookId); // 执行挑战
+  const story = (typeof BOOK_STORY !== 'undefined' && BOOK_STORY[bookId]) || null;
+  if (story && story.length) { // 先播剧情对话，再给出挑战/离开选项
+    const b = BOOKS.find(function (x) { return x.id === bookId; });
+    const boss = ENEMIES[b.boss];
+    const pages = story.slice();
+    pages.push({ speaker: '你', text: '《' + b.name + '》就在眼前。是否立刻出手，挑战 ' + boss.name + '？' });
+    S.event = {
+      id: 'story_' + bookId,
+      pages: pages,
+      pi: 0,
+      options: [
+        { label: '挑战 ' + boss.name + '（Lv.' + boss.level + '）', act: function () { S.event = null; challengeBook(bookId); return null; } },
+        { label: '先作准备（离开）', act: function () { return '你按捺住心动，决定再作准备。'; } },
+      ],
+    };
+    save();
+    render();
+    return;
+  }
+  challengeBook(bookId); // 无剧情则直接执行挑战
 }
 
 function uiAlloc(i, k) { // 给队伍第 i 名角色分配 1 点属性 k
