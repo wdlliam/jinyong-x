@@ -663,6 +663,49 @@ function startEncounter() {
   Battle.start(enemies);
 }
 
+/* ================= 华山论剑（三场连战） ================= */
+const HLQ_FOES = ['ouyangfeng', 'jinlun', 'dongfang'];
+
+function startHlq() {
+  if (S.event || Battle.active) return;
+  if (S.flags.hlq_done) { showResult('华山论剑已成往事，天下皆知你的威名。'); return; }
+  if ((S.hlq || 0) === 0 && S.party[0].level < 8) {
+    showResult('华山论剑非同小可，你的功力尚浅（建议 8 级以上再来）。');
+    return;
+  }
+  S.event = null;
+  startHlqNext();
+}
+
+function startHlqNext() {
+  if (!S.hlq) S.hlq = 0;
+  const idx = S.hlq;
+  if (idx >= HLQ_FOES.length) {
+    S.flags.hlq_done = true;
+    addLog('华山论剑连战全胜！你已是天下第一。');
+    save(); render();
+    return;
+  }
+  const foeId = HLQ_FOES[idx];
+  const foe = ENEMIES[foeId];
+  addLog('华山论剑第 ' + (idx + 1) + ' 场：对战 ' + foe.name + '！');
+  Battle.start([foeId], {
+    noKill: true, canFlee: false,
+    onWin: function () {
+      S.hlq = idx + 1;
+      S.reputation += 50;
+      if (S.hlq >= HLQ_FOES.length) {
+        S.flags.hlq_done = true;
+        S.silver += 800;
+        S.reputation += 200;
+        addLog('华山论剑三战全胜！获得银两 800、声望 200！');
+      } else {
+        S.flags.nextHlq = true;
+      }
+    },
+  });
+}
+
 /* ================= 掌门 / 天书 ================= */
 function challengeMaster(sectId, masterId) {
   if (S.masters.indexOf(sectId) >= 0) {
