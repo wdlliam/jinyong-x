@@ -799,6 +799,12 @@ Battle.close = function () { // 关闭战斗结算并返回主界面
     ending(); // 弹出通关结算
     return; // 结束
   }
+  if (S && S.flags && S.flags.nextHlq) { // 华山论剑连战：自动进入下一场
+    S.flags.nextHlq = false;
+    save();
+    startHlqNext();
+    return;
+  }
   render(); // 刷新界面
 };
 
